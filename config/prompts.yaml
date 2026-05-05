@@ -1,0 +1,174 @@
+# ──────────────────────────────────────────────────────────────
+#  blog-forge — Agent Prompts Configuration
+#
+#  This file controls how each agent thinks and what it produces.
+#  Each top-level key (researcher, planner, writer, refiner) maps
+#  to one node in the LangGraph pipeline.
+#
+#  COMMON FIELDS per agent:
+#    model       — OpenAI model name (e.g. "gpt-5.4", "gpt-4o", "gpt-4-turbo")
+#    temperature — Creativity level. 0.0 = deterministic, 1.0 = creative.
+#                  Lower values for factual/structured tasks (researcher,
+#                  planner, refiner). Higher for writing tasks.
+#    role        — A short persona label injected as "System:" in the prompt.
+#                  Sets the agent's identity and expertise.
+#    goal        — A 1–3 sentence description of what a perfect output looks
+#                  like. Injected as "Goal:" so the agent can self-evaluate.
+#    task / *_task — The actual instruction(s) the agent executes. These are
+#                  the most impactful fields — be explicit and prescriptive.
+# ──────────────────────────────────────────────────────────────
+
+
+# ── RESEARCHER ──────────────────────────────────────────────────
+# The first agent in the pipeline. It brainstorms what needs to be
+# researched, generates targeted search queries, runs them via the
+# web search tool, and synthesizes results into a research brief
+# that all downstream agents will reference.
+
+researcher:
+  # Model — use a capable reasoning model. Temperature should be low
+  # to keep searches focused and synthesis factual.
+  model: "gpt-4o"
+  temperature: 0.2
+
+  # Role — sets the agent's expertise persona.
+  # Examples: "Expert Researcher and Technical Journalist",
+  #           "Senior Software Engineer and Technical Writer"
+  role: ""
+
+  # Goal — describes what a perfect research brief looks like.
+  # Mention expected depth, breadth, and word count target.
+  goal: ""
+
+  # brainstorm_task — prompt for the first LLM call.
+  # The agent reads the blog title + description and must identify
+  # what information is needed. Guide it to look beyond the title:
+  #   - What related technologies / alternatives exist?
+  #   - What technical concepts need explaining?
+  #   - What real-world use cases and benchmarks are relevant?
+  #   - What expert opinions or decision frameworks exist?
+  brainstorm_task: ""
+
+  # query_task — prompt for the second LLM call.
+  # The agent converts brainstormed needs into web search queries.
+  # Tell it exactly how many queries to generate and what each should cover.
+  # The tool executes the first 3 queries, so prioritize accordingly.
+  query_task: ""
+
+  # summarize_task — prompt for the final LLM call in this agent.
+  # The agent has all raw search results and must write a research brief.
+  # Specify: minimum word count, required structure (headings per topic),
+  # what to include per technology (strengths, weaknesses, use cases…),
+  # and any cross-cutting sections (comparison, trends, etc.).
+  summarize_task: ""
+
+
+# ── PLANNER ─────────────────────────────────────────────────────
+# Receives the research brief and creates a structured Markdown outline
+# the Writer will follow section by section. A detailed outline is the
+# single biggest lever for controlling the final post's structure and depth.
+
+planner:
+  model: "gpt-4o"
+  temperature: 0.3
+
+  # Role — typically a content strategist or SEO-aware architect.
+  role: ""
+
+  # Goal — describe the ideal outline: number of H2 sections, H3 sub-sections,
+  # whether to include comparison tables, code placeholders, etc.
+  goal: ""
+
+  # task — the full outline-writing instruction.
+  # Be explicit about required sections. Always name:
+  #   - Intro / hook section
+  #   - Core topic sections (one per major concept or technology)
+  #   - A comparison / decision-framework section
+  #   - Conclusion / key takeaways
+  #   - Any domain-specific sections (e.g. "Common Pitfalls", "Migration Guide")
+  # Also specify: H2 count, H3 count per H2, and bullet depth expected.
+  task: ""
+
+
+# ── WRITER ──────────────────────────────────────────────────────
+# The most important agent. It takes the outline + research and writes
+# the full blog post. On revision passes it also receives the previous
+# draft and refiner feedback. Quality of this agent's prompts directly
+# determines the quality of the output.
+
+writer:
+  # Use the most capable / creative model here.
+  model: "gpt-4o"
+  temperature: 0.7
+
+  # Role — a senior technical writer or domain expert persona.
+  role: ""
+
+  # Goal — describe the ideal finished post: word count, tone, depth,
+  # what makes it authoritative vs. generic.
+  goal: ""
+
+  # style_guide — injected on every writing pass (initial + revisions).
+  # This is where you enforce voice, tone, and anti-AI-writing rules.
+  # Useful things to include:
+  #   - Sentence rhythm guidance (vary length, avoid monotony)
+  #   - Banned phrases (AI clichés: "delve", "leverage", "robust", etc.)
+  #   - Paragraph opening variety
+  #   - Contractions, directness, opinions, concrete examples
+  #   - Formatting rules (code blocks, tables, image placeholders)
+  # Leave empty "" to skip style enforcement.
+  style_guide: ""
+
+  # task — the initial draft instruction.
+  # Specify: target word count, what to do with every outline bullet point,
+  # code snippet requirements, table requirements, image placeholder format,
+  # and the References section format.
+  task: ""
+
+  # revision_task — used only on revision passes (iteration > 1).
+  # The agent already has: original outline, research, previous draft,
+  # and refiner revision notes. Tell it what to keep, what to fix,
+  # and how to incorporate the feedback without losing good content.
+  revision_task: ""
+
+
+# ── REFINER ─────────────────────────────────────────────────────
+# Acts as a senior editor. First evaluates the draft against quality
+# criteria and either approves it or sends structured revision notes
+# back to the Writer. Once approved (or max iterations reached),
+# it polishes the final draft before saving.
+
+refiner:
+  model: "gpt-4o"
+  temperature: 0.1
+
+  # Role — a critical editor persona. Low temperature keeps evaluations consistent.
+  role: ""
+
+  # Goal — describes what the final polished post must achieve.
+  goal: ""
+
+  # max_iterations — how many Writer → Refiner revision cycles are allowed
+  # before the Refiner force-approves and finalizes. Recommended: 2–4.
+  # Higher values = better quality but longer runtime and more API cost.
+  max_iterations: 3
+
+  # evaluation_task — the quality-gate prompt.
+  # IMPORTANT: The agent MUST respond with a JSON object only:
+  #   { "decision": "approve" | "revise", "revision_notes": "..." }
+  # List every quality criterion to check. Be specific — vague criteria
+  # lead to inconsistent evaluation. Common criteria:
+  #   - Minimum word count met?
+  #   - All major topics covered and fully developed?
+  #   - Code snippets present for every technology discussed?
+  #   - Comparison table present?
+  #   - References section present and linked?
+  #   - Writing sounds human (no AI clichés, varied rhythm)?
+  #   - Introduction hooks and conclusion is actionable?
+  evaluation_task: ""
+
+  # polish_task — final editing pass after approval.
+  # Instruct the refiner to: improve transitions, strengthen intro/conclusion,
+  # fix grammar and style, hunt for AI-sounding passages, and return the
+  # complete post without removing any content.
+  polish_task: ""

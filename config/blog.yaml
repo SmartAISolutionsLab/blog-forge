@@ -1,0 +1,40 @@
+# ──────────────────────────────────────────────────────────────
+#  blog-forge — Blog Configuration
+#  Edit this file to define the blog post you want to generate.
+# ──────────────────────────────────────────────────────────────
+
+
+# TITLE (required)
+# The full headline of your blog post.
+# Be specific — agents use this to brainstorm research needs,
+# generate search queries, and shape the outline.
+# Good:  "Implementing Rate Limiting in FastAPI: Strategies and Trade-offs"
+# Avoid: "About Python APIs"
+
+title: ""
+
+
+# DESCRIPTION (optional but highly recommended)
+# A free-form paragraph that tells the agents:
+#   - Who is the target audience (developers, managers, beginners…)
+#   - What angle or perspective to take (comparison, tutorial, opinion…)
+#   - What specific sub-topics, technologies, or constraints to focus on
+#   - Anything the title alone doesn't communicate
+# The more detail you provide here, the more focused the output will be.
+# Leave as an empty string "" to rely on the title only.
+
+description: >
+  ...
+
+
+# MODE (required)
+# Controls how agents are orchestrated:
+#
+#   "swarm"    — Recommended. Agents route dynamically using Command(goto=...).
+#                The Refiner can send the draft back to the Writer for revision
+#                loops (up to max_iterations defined in prompts.yaml).
+#
+#   "workflow" — Fixed linear path: Researcher → Planner → Writer → Refiner.
+#                No revision loops. Faster but produces a single-pass draft.
+
+mode: "swarm"
