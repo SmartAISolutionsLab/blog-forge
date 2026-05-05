@@ -1,0 +1,33 @@
+# Generated outputs
+output/
+intermediate/
+
+# Prompts
+config/blog.example.yaml
+config/prompts.example.yaml
+
+# Environment
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Claude
+.claude/
+
+# macOS
+.DS_Store
